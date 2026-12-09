@@ -133,7 +133,6 @@ function normaliseConfig(config = {}) {
     }
   }
 
-  // Ø Laufzeit pro Start: aktiv, wenn explizit konfiguriert ODER Laufzeit & Starts aktiv (außer explizit false)
   const rawRatio = entities.runtime_per_start;
   let ratioEnabled = false;
   let ratioSource = { ...FIELD_META.runtime_per_start, daily: null };
@@ -165,15 +164,17 @@ function normaliseConfig(config = {}) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(archiveStart)) throw new Error("archive_start muss JJJJ-MM entsprechen.");
 
   const energyType = config.energy_type === "heat" ? "heat" : "environment";
+  const theme = ["light", "dark", "auto"].includes(config.theme) ? config.theme : "auto";
 
   return {
+    ...config,
     title: config.title ?? "WP Monatsübersicht",
     subtitle: config.subtitle ?? "",
     archive_start: archiveStart,
     refresh_seconds: config.refresh_seconds ?? 300,
     compact: Boolean(config.compact),
     energy_type: energyType,
-    ...config,
+    theme,
     sources,
     activeKeys,
     activeTableKeys,
@@ -209,7 +210,6 @@ function tazDayValues(source, statistics, history, states, month, timeZone, now)
         cells.set(decoded.day, { ...decoded, known: true, sourceId: id, method: "Tagesabschluss" });
         continue;
       }
-      // Normale TAZ-Sensoren (ohne Spezial-Codierung)
       if (start >= bounds.start && start < bounds.end) {
         const rawVal = finite(sample.state) ? sample.state : (finite(sample.mean) ? sample.mean : sample.max);
         if (finite(rawVal) && rawVal >= 0 && rawVal < 100) {
@@ -534,7 +534,6 @@ function createMonthModel(config, statistics, metadata, states, month, timeZone,
     });
   }
 
-  // Ø Start (nur wenn aktiv)
   if (config.sources.runtime_per_start) {
     const hasRt = Boolean(config.sources.runtime) && Boolean(config.sources.starts);
     for (const row of rows) {
@@ -596,12 +595,144 @@ function createMonthModel(config, statistics, metadata, states, month, timeZone,
 }
 
 const CSS = `
-:host{display:block;--wp-text:#263440;--wp-muted:#6b7d87;--wp-line:#e1e8ed;--wp-accent:#3299b5;color:var(--wp-text);font-family:Arial,Helvetica,sans-serif}
-*{box-sizing:border-box}ha-card{background:#fff;color:var(--wp-text);border:1px solid #dce3e8;border-radius:16px;overflow:hidden}button,input{font:inherit}button{cursor:pointer;background:#fff;color:#687d89;border:1px solid var(--wp-line);border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.3}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--wp-accent);outline-offset:2px}.main{color:white;background:var(--wp-accent);border-color:var(--wp-accent)}
-.head{padding:16px 20px 14px;border-bottom:1px solid #e7edf0}.eyebrow{font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600;color:#60808f}.title{font-size:22px;font-weight:600;letter-spacing:-.5px;margin:5px 0}.subtitle{font-size:11px;color:var(--wp-muted)}.month-heading{margin-top:8px;font-weight:600;font-size:16px}.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 20px 4px}.arrow{font-size:21px;line-height:16px;min-width:28px}.month-input{border:1px solid #dce3e8;background:white;color:var(--wp-text);border-radius:6px;padding:5px 7px;font-size:13px;font-weight:600;min-width:140px}.badge{background:#eaf5f8;color:#3b697a;border-radius:4px;padding:4px 7px;font-size:10px}.nav-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}.kpis{display:grid;grid-template-columns:repeat(var(--kpi-cols,6),minmax(0,1fr));gap:8px;padding:10px 20px 14px}.kpi{background:#f6f8fa;border-radius:8px;padding:9px 10px;border-top:3px solid #80b6c6;min-width:0}.k-label{font-size:10px;color:#627581;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.k-value{font-size:clamp(15px,1.6vw,21px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.k-unit{font-size:10px;color:#81909a;font-weight:400;margin-left:4px}
-.table-wrap{overflow-x:auto;padding:0 14px 14px}.wp-table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}.wp-table th{background:#eff4f7;color:#476171;font-weight:600;font-size:10px;text-align:right;padding:6px 4px;border-bottom:1px solid #dce6ec;vertical-align:bottom;white-space:nowrap}.wp-table th:first-child{text-align:left}.group{display:block;color:#8396a2;font-size:9px;font-weight:400;margin-bottom:2px}.heat{color:#ae6c59}.water{color:#388da4}.th-unit{display:block;margin-top:3px;font-size:9px;font-weight:400;color:#85949f}.wp-table td{font-size:11px;text-align:right;padding:3px 4px;height:21px;border-bottom:1px solid #edf1f3;line-height:1.2;white-space:nowrap}.wp-table td:first-child{text-align:left;font-weight:600;color:#536b79}.dow{font-size:9px;color:#8498a4;font-weight:400;margin-left:3px}.weekend{background:#f7f9fb}.sunday td{border-bottom-color:#dbe5eb}.future td{color:#a6b1b8!important}.today td:first-child{color:#238da9}.zero,.missing{color:#98a6af}.partial-note{color:#937342}.error,.empty{margin:10px 20px 14px;padding:10px 12px;background:#fff5e8;color:#825e2f;border-radius:6px;font-size:11px;line-height:1.5}.loading{font-size:11px;padding:16px 20px;color:var(--wp-muted)}.diagnostics{margin:0 20px 14px;font-size:10px;color:#6b7d87}.diagnostics summary{cursor:pointer}.diagnostics ul{padding-left:16px;line-height:1.6}.entity{overflow-wrap:anywhere;font-family:monospace}
-dialog{border:0;border-radius:12px;padding:0;background:#eef2f5;color:var(--wp-text);width:min(1200px,calc(100vw - 20px));max-width:none;max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 10px 40px #0003}dialog::backdrop{background:#14242a80}.dialog-actions{display:flex;justify-content:flex-end;gap:7px;padding:9px 12px;background:#eef2f5}.dialog-actions .dialog-info{margin-right:auto;font-size:10px;color:#637b89;align-self:center}.report{background:#fff;margin:0 12px 12px;border:1px solid #dce3e8;border-radius:10px;overflow:hidden}.report .head{padding-top:14px;padding-bottom:11px}.report .kpis{padding-top:10px;padding-bottom:12px}.report .wp-table td{height:19px;padding-top:2px;padding-bottom:2px}.compact .wp-table td{height:18px;padding-top:2px;padding-bottom:2px}.compact .head{padding:13px 18px}.compact .kpis{padding-bottom:11px}
-@media(max-width:700px){.head,.nav{padding-left:12px;padding-right:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding-left:12px;padding-right:12px}.table-wrap{padding-left:12px;padding-right:12px}.k-value{font-size:20px}.nav-actions{margin-left:0}.diagnostics{margin-left:12px;margin-right:12px}.dialog-actions{flex-wrap:wrap}.dialog-actions .dialog-info{width:100%}.report{margin:0 5px 5px}}
+:host{
+  display:block;
+  color-scheme:light;
+  --wp-card-bg:#ffffff;
+  --wp-outer-bg:#eef2f5;
+  --wp-surface:#f6f8fa;
+  --wp-th-bg:#eff4f7;
+  --wp-weekend-bg:#f7f9fb;
+  --wp-text:#263440;
+  --wp-th-text:#476171;
+  --wp-day-text:#536b79;
+  --wp-muted:#6b7d87;
+  --wp-label:#627581;
+  --wp-unit:#81909a;
+  --wp-eyebrow:#60808f;
+  --wp-btn-bg:#ffffff;
+  --wp-btn-text:#687d89;
+  --wp-border:#dce3e8;
+  --wp-line:#e1e8ed;
+  --wp-head-line:#e7edf0;
+  --wp-th-line:#dce6ec;
+  --wp-row-line:#edf1f3;
+  --wp-sunday-line:#dbe5eb;
+  --wp-accent:#3299b5;
+  --wp-today:#238da9;
+  --wp-badge-bg:#eaf5f8;
+  --wp-badge-fg:#3b697a;
+  --wp-heat:#ae6c59;
+  --wp-water:#388da4;
+  --wp-zero:#98a6af;
+  --wp-future:#a6b1b8;
+  --wp-warn-bg:#fff5e8;
+  --wp-warn-fg:#825e2f;
+  --wp-partial:#937342;
+  color:var(--wp-text);
+  font-family:Arial,Helvetica,sans-serif;
+}
+:host([data-theme="dark"]){
+  color-scheme:dark;
+  --wp-card-bg:#1c2329;
+  --wp-outer-bg:#11161a;
+  --wp-surface:#242e36;
+  --wp-th-bg:#242e36;
+  --wp-weekend-bg:#202930;
+  --wp-text:#e6eef3;
+  --wp-th-text:#c4d3dd;
+  --wp-day-text:#c4d3dd;
+  --wp-muted:#8ea3b0;
+  --wp-label:#9eb2bf;
+  --wp-unit:#7d92a0;
+  --wp-eyebrow:#7fa6b8;
+  --wp-btn-bg:#242e36;
+  --wp-btn-text:#c4d3dd;
+  --wp-border:#2d3944;
+  --wp-line:#34434f;
+  --wp-head-line:#28343e;
+  --wp-th-line:#34434f;
+  --wp-row-line:#26323c;
+  --wp-sunday-line:#34434f;
+  --wp-accent:#3299b5;
+  --wp-today:#4dc2e0;
+  --wp-badge-bg:#1b3b46;
+  --wp-badge-fg:#6bd0ea;
+  --wp-heat:#e39a86;
+  --wp-water:#6bc1d9;
+  --wp-zero:#5e7280;
+  --wp-future:#4a5b67;
+  --wp-warn-bg:#332818;
+  --wp-warn-fg:#e6b97a;
+  --wp-partial:#d9ab6c;
+}
+*{box-sizing:border-box}
+ha-card{background:var(--wp-card-bg);color:var(--wp-text);border:1px solid var(--wp-border);border-radius:16px;overflow:hidden}
+button,input{font:inherit}
+button{cursor:pointer;background:var(--wp-btn-bg);color:var(--wp-btn-text);border:1px solid var(--wp-line);border-radius:7px;padding:6px 9px;font-size:11px;line-height:1.3}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--wp-accent);outline-offset:2px}
+.main{color:#fff;background:var(--wp-accent);border-color:var(--wp-accent)}
+.head{padding:16px 20px 14px;border-bottom:1px solid var(--wp-head-line)}
+.eyebrow{font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600;color:var(--wp-eyebrow)}
+.title{font-size:22px;font-weight:600;letter-spacing:-.5px;margin:5px 0}
+.subtitle{font-size:11px;color:var(--wp-muted)}
+.month-heading{margin-top:8px;font-weight:600;font-size:16px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 20px 4px}
+.arrow{font-size:21px;line-height:16px;min-width:28px}
+.month-input{border:1px solid var(--wp-line);background:var(--wp-btn-bg);color:var(--wp-text);border-radius:6px;padding:5px 7px;font-size:13px;font-weight:600;min-width:140px}
+.badge{background:var(--wp-badge-bg);color:var(--wp-badge-fg);border-radius:4px;padding:4px 7px;font-size:10px}
+.nav-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.kpis{display:grid;grid-template-columns:repeat(var(--kpi-cols,6),minmax(0,1fr));gap:8px;padding:10px 20px 14px}
+.kpi{background:var(--wp-surface);border-radius:8px;padding:9px 10px;border-top:3px solid #80b6c6;min-width:0}
+.k-label{font-size:10px;color:var(--wp-label);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-value{font-size:clamp(15px,1.6vw,21px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-unit{font-size:10px;color:var(--wp-unit);font-weight:400;margin-left:4px}
+.table-wrap{overflow-x:auto;padding:0 14px 14px}
+.wp-table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+.wp-table th{background:var(--wp-th-bg);color:var(--wp-th-text);font-weight:600;font-size:10px;text-align:right;padding:6px 4px;border-bottom:1px solid var(--wp-th-line);vertical-align:bottom;white-space:nowrap}
+.wp-table th:first-child{text-align:left}
+.group{display:block;color:var(--wp-unit);font-size:9px;font-weight:400;margin-bottom:2px}
+.heat{color:var(--wp-heat)}
+.water{color:var(--wp-water)}
+.th-unit{display:block;margin-top:3px;font-size:9px;font-weight:400;color:var(--wp-unit)}
+.wp-table td{font-size:11px;text-align:right;padding:3px 4px;height:21px;border-bottom:1px solid var(--wp-row-line);line-height:1.2;white-space:nowrap}
+.wp-table td:first-child{text-align:left;font-weight:600;color:var(--wp-day-text)}
+.dow{font-size:9px;color:var(--wp-unit);font-weight:400;margin-left:3px}
+.weekend{background:var(--wp-weekend-bg)}
+.sunday td{border-bottom-color:var(--wp-sunday-line)}
+.future td{color:var(--wp-future)!important}
+.today td:first-child{color:var(--wp-today)}
+.zero,.missing{color:var(--wp-zero)}
+.partial-note{color:var(--wp-partial)}
+.error,.empty{margin:10px 20px 14px;padding:10px 12px;background:var(--wp-warn-bg);color:var(--wp-warn-fg);border-radius:6px;font-size:11px;line-height:1.5}
+.loading{font-size:11px;padding:16px 20px;color:var(--wp-muted)}
+.diagnostics{margin:0 20px 14px;font-size:10px;color:var(--wp-muted)}
+.diagnostics summary{cursor:pointer}
+.diagnostics ul{padding-left:16px;line-height:1.6}
+.entity{overflow-wrap:anywhere;font-family:monospace}
+dialog{border:0;border-radius:12px;padding:0;background:var(--wp-outer-bg);color:var(--wp-text);width:min(1200px,calc(100vw - 20px));max-width:none;max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 10px 40px #0006}
+dialog::backdrop{background:#0b1318a6}
+.dialog-actions{display:flex;justify-content:flex-end;gap:7px;padding:9px 12px;background:var(--wp-outer-bg)}
+.dialog-actions .dialog-info{margin-right:auto;font-size:10px;color:var(--wp-muted);align-self:center}
+.report{background:var(--wp-card-bg);margin:0 12px 12px;border:1px solid var(--wp-border);border-radius:10px;overflow:hidden}
+.report .head{padding-top:14px;padding-bottom:11px}
+.report .kpis{padding-top:10px;padding-bottom:12px}
+.report .wp-table td{height:19px;padding-top:2px;padding-bottom:2px}
+.compact .wp-table td{height:18px;padding-top:2px;padding-bottom:2px}
+.compact .head{padding:13px 18px}
+.compact .kpis{padding-bottom:11px}
+@media(max-width:700px){
+  .head,.nav{padding-left:12px;padding-right:12px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding-left:12px;padding-right:12px}
+  .table-wrap{padding-left:12px;padding-right:12px}
+  .k-value{font-size:20px}
+  .nav-actions{margin-left:0}
+  .diagnostics{margin-left:12px;margin-right:12px}
+  .dialog-actions{flex-wrap:wrap}
+  .dialog-actions .dialog-info{width:100%}
+  .report{margin:0 5px 5px}
+}
 `;
 
 function titleMonth(month) {
@@ -689,6 +820,7 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
     this._cache = new Map();
     this._loading = false;
     this._detailsOpen = false;
+    this._lastDark = null;
   }
 
   static getConfigElement() { return document.createElement("wp-monatsuebersicht-card-editor"); }
@@ -697,9 +829,24 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
       type: "custom:wp-monatsuebersicht-card",
       title: "WP Monatsübersicht",
       subtitle: "Tageswerte und Monatsbilanz",
+      theme: "auto",
       energy_type: "environment",
       entities: {},
     };
+  }
+
+  _isDark() {
+    const mode = this._config?.theme ?? "auto";
+    if (mode === "dark") return true;
+    if (mode === "light") return false;
+    if (typeof this._hass?.themes?.darkMode === "boolean") return this._hass.themes.darkMode;
+    return Boolean(globalThis.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+  }
+
+  _applyTheme() {
+    const dark = this._isDark();
+    this.setAttribute("data-theme", dark ? "dark" : "light");
+    this._lastDark = dark;
   }
 
   setConfig(config) {
@@ -710,6 +857,7 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
     this._loadToken++;
     this._model = null;
     this._metadata = [];
+    this._applyTheme();
     if (this.isConnected) this._startTimer();
     if (this._hass) { this._setInitialMonth(); this._render(); void this._load(true); }
   }
@@ -718,6 +866,8 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
     const first = !this._hass;
     this._hass = hass;
     if (!this._config) return;
+    const dark = this._isDark();
+    if (dark !== this._lastDark) this._applyTheme();
     this._setInitialMonth();
     if (first) { this._render(); void this._load(true); }
     else if (this._model && this._month === monthKey(zonedParts(Date.now(), this._tz()))) this._updateLive();
@@ -726,7 +876,7 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
 
   _tz() { return this._config?.time_zone ?? this._hass?.config?.time_zone ?? "Europe/Berlin"; }
   _setInitialMonth() { if (!this._month) this._month = monthKey(zonedParts(Date.now(), this._tz())); }
-  connectedCallback() { this._startTimer(); if (this._hass && this._config && !this._model && !this._loading) void this._load(true); }
+  connectedCallback() { this._applyTheme(); this._startTimer(); if (this._hass && this._config && !this._model && !this._loading) void this._load(true); }
   disconnectedCallback() { clearInterval(this._timer); this._loadToken++; this._loading = false; }
 
   _startTimer() {
@@ -853,6 +1003,7 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
 
   _render() {
     if (!this._config || !this._month) return;
+    this._applyTheme();
     const current = monthKey(zonedParts(Date.now(), this._tz()));
     const hasEntities = this._config.activeKeys.length > 0 || Boolean(this._config.sources.runtime_per_start);
     const canScreenshot = Boolean(this._model) && !this._error && hasEntities;
@@ -930,6 +1081,7 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
   _openScreenshot() {
     if (!this._model) return;
     const frozenModel = this._model;
+    const dark = this._isDark();
     const dialog = document.createElement("dialog");
     dialog.setAttribute("aria-label", "WP-Monatsübersicht für Screenshot");
     dialog.innerHTML = `<div class="dialog-actions"><span class="dialog-info">${esc(titleMonth(frozenModel.month))} · Für einen vollständigen Screenshot „PNG speichern“ wählen.</span><button class="main" data-save>PNG speichern</button><button data-close>Schließen</button></div><div class="report">${reportHtml(frozenModel, this._config, true)}</div>`;
@@ -937,7 +1089,7 @@ class WpMonatsuebersichtCard extends (globalThis.HTMLElement ?? class {}) {
     dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
     dialog.querySelector("[data-save]").addEventListener("click", async event => {
       const button = event.currentTarget; button.disabled = true;
-      try { await downloadPng(frozenModel, this._config); }
+      try { await downloadPng(frozenModel, this._config, dark); }
       catch (error) { button.textContent = "Export fehlgeschlagen"; console.error("WP Monatsübersicht: PNG-Export", error); }
       finally { button.disabled = false; }
     });
@@ -958,6 +1110,19 @@ class WpMonatsuebersichtCardEditor extends (globalThis.HTMLElement ?? class {}) 
         schema: [
           { name: "title", selector: { text: {} } },
           { name: "subtitle", selector: { text: {} } },
+          {
+            name: "theme",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "auto", label: "Automatisch (Home Assistant Theme)" },
+                  { value: "light", label: "Hell" },
+                  { value: "dark", label: "Dunkel" },
+                ],
+              },
+            },
+          },
           {
             name: "energy_type",
             selector: {
@@ -1009,6 +1174,7 @@ class WpMonatsuebersichtCardEditor extends (globalThis.HTMLElement ?? class {}) 
     this._labels = {
       title: "Titel",
       subtitle: "Untertitel (optional)",
+      theme: "Design / Farbschema",
       energy_type: "Art der Wärme-Sensoren",
       archive_start: "Archiv-Start (JJJJ-MM)",
       compact: "Kompakte Ansicht",
@@ -1061,6 +1227,7 @@ class WpMonatsuebersichtCardEditor extends (globalThis.HTMLElement ?? class {}) 
     return {
       title: cfg.title ?? "WP Monatsübersicht",
       subtitle: cfg.subtitle ?? "",
+      theme: cfg.theme ?? "auto",
       energy_type: cfg.energy_type ?? "environment",
       archive_start: cfg.archive_start ?? "2023-01",
       compact: Boolean(cfg.compact),
@@ -1106,6 +1273,7 @@ class WpMonatsuebersichtCardEditor extends (globalThis.HTMLElement ?? class {}) 
 
     next.title = val.title;
     if (val.subtitle?.trim()) next.subtitle = val.subtitle.trim(); else delete next.subtitle;
+    if (val.theme && val.theme !== "auto") next.theme = val.theme; else delete next.theme;
     next.energy_type = val.energy_type || "environment";
     if (val.archive_start?.trim()) next.archive_start = val.archive_start.trim(); else delete next.archive_start;
     if (val.compact) next.compact = true; else delete next.compact;
@@ -1114,23 +1282,26 @@ class WpMonatsuebersichtCardEditor extends (globalThis.HTMLElement ?? class {}) 
     const simpleKeys = ["electricity", "heating", "hot_water", "runtime", "starts", "runtime_per_start", "heater", "defrost", "flow_temp", "return_temp", "temperature"];
     for (const key of simpleKeys) {
       const f = `ent_${key}`;
-      if (val[f] !== prev[f]) {
-        if (val[f]) next.entities[key] = val[f];
+      const cur = val[f] ?? "";
+      if (cur !== prev[f]) {
+        if (cur) next.entities[key] = cur;
         else delete next.entities[key];
       }
     }
 
     for (const [key, tazField, mazField] of [["taz_heating", "ent_taz_heating", "ent_maz_heating"], ["taz_hot_water", "ent_taz_hot_water", "ent_maz_hot_water"]]) {
-      if (val[tazField] !== prev[tazField] || val[mazField] !== prev[mazField]) {
+      const curTaz = val[tazField] ?? "";
+      const curMaz = val[mazField] ?? "";
+      if (curTaz !== prev[tazField] || curMaz !== prev[mazField]) {
         const existing = (next.entities[key] && typeof next.entities[key] === "object" && !Array.isArray(next.entities[key])) ? { ...next.entities[key] } : {};
-        if (val[tazField]) {
-          existing.statistics = [val[tazField]];
-          existing.daily = val[tazField];
+        if (curTaz) {
+          existing.statistics = [curTaz];
+          existing.daily = curTaz;
         } else {
           delete existing.statistics;
           delete existing.daily;
         }
-        if (val[mazField]) existing.monthly = val[mazField];
+        if (curMaz) existing.monthly = curMaz;
         else delete existing.monthly;
 
         if (!existing.statistics && !existing.daily && !existing.monthly && !existing.month_statistics?.length) {
@@ -1148,7 +1319,21 @@ class WpMonatsuebersichtCardEditor extends (globalThis.HTMLElement ?? class {}) 
   }
 }
 
-async function downloadPng(model, config) {
+async function downloadPng(model, config, dark = false) {
+  const palette = dark ? {
+    outer: "#11161a", card: "#1c2329", tile: "#242e36", header: "#242e36", weekend: "#202930",
+    eyebrow: "#7fa6b8", text: "#e6eef3", muted: "#8ea3b0", label: "#9eb2bf", unit: "#7d92a0",
+    thText: "#c4d3dd", dayText: "#c4d3dd", today: "#4dc2e0",
+    heat: "#e39a86", water: "#6bc1d9", zero: "#5e7280",
+    rowLine: "#26323c", sundayLine: "#34434f",
+  } : {
+    outer: "#eef2f5", card: "#ffffff", tile: "#f6f8fa", header: "#eff4f7", weekend: "#f7f9fb",
+    eyebrow: "#60808f", text: "#263440", muted: "#6b7d87", label: "#627581", unit: "#81909a",
+    thText: "#476171", dayText: "#536b79", today: "#238da9",
+    heat: "#ae6c59", water: "#388da4", zero: "#98a6af",
+    rowLine: "#edf1f3", sundayLine: "#dbe5eb",
+  };
+
   const kpis = monthKpis(model, config);
   const cols = config.activeTableKeys;
   const kpiCols = kpiGridCols(kpis.length);
@@ -1170,57 +1355,57 @@ async function downloadPng(model, config) {
   ctx.scale(2, 2);
 
   const rect = (x, y, w, h, color, radius = 0) => { ctx.fillStyle = color; ctx.beginPath(); if (radius) ctx.roundRect(x, y, w, h, radius); else ctx.rect(x, y, w, h); ctx.fill(); };
-  const text = (x, y, value, size = 13, color = "#263440", bold = false, align = "left") => { ctx.font = `${bold ? "600" : "400"} ${size}px Arial, Helvetica, sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "top"; ctx.fillText(value, x, y); };
-  const line = (y, color = "#edf1f3", w = 1) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(width - pad, y); ctx.stroke(); };
+  const text = (x, y, value, size = 13, color = palette.text, bold = false, align = "left") => { ctx.font = `${bold ? "600" : "400"} ${size}px Arial, Helvetica, sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "top"; ctx.fillText(value, x, y); };
+  const line = (y, color = palette.rowLine, w = 1) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(width - pad, y); ctx.stroke(); };
 
-  rect(0, 0, width, height, "#eef2f5");
-  rect(10, 10, width - 20, height - 20, "#fff", 14);
-  text(pad, 26, "WÄRMEPUMPE · BETRIEBSSTATISTIK", 10, "#60808f", true);
-  text(pad, 46, config.title, 22, "#263440", true);
-  if (hasSubtitle) text(pad, 82, config.subtitle, 11, "#6b7d87");
-  text(pad, monthY, titleMonth(model.month), 18, "#263440", true);
+  rect(0, 0, width, height, palette.outer);
+  rect(10, 10, width - 20, height - 20, palette.card, 14);
+  text(pad, 26, "WÄRMEPUMPE · BETRIEBSSTATISTIK", 10, palette.eyebrow, true);
+  text(pad, 46, config.title, 22, palette.text, true);
+  if (hasSubtitle) text(pad, 82, config.subtitle, 11, palette.muted);
+  text(pad, monthY, titleMonth(model.month), 18, palette.text, true);
 
   if (kpis.length) {
     const gap = 10;
     const tileWidth = (width - pad * 2 - gap * (kpiCols - 1)) / kpiCols;
     kpis.forEach(([label, v, unit, dec, , color], i) => {
       const x = pad + (i % kpiCols) * (tileWidth + gap), y = kpiStartY + Math.floor(i / kpiCols) * 82;
-      rect(x, y, tileWidth, 72, "#f6f8fa", 8);
+      rect(x, y, tileWidth, 72, palette.tile, 8);
       rect(x + 6, y, tileWidth - 12, 3, color);
-      text(x + 12, y + 12, label, 11, "#627581");
+      text(x + 12, y + 12, label, 11, palette.label);
       const numeric = fmt(v, dec);
-      text(x + 12, y + 34, numeric, 21, "#263440", true);
+      text(x + 12, y + 34, numeric, 21, palette.text, true);
       ctx.font = "600 21px Arial, Helvetica, sans-serif";
-      text(x + 16 + ctx.measureText(numeric).width, y + 43, unit, 10, "#81909a");
+      text(x + 16 + ctx.measureText(numeric).width, y + 43, unit, 10, palette.unit);
     });
   }
 
   if (cols.length) {
     const percentages = getColumnWidths(cols), edges = [pad];
     percentages.forEach(percent => edges.push(edges.at(-1) + (width - 2 * pad) * percent / 100));
-    rect(pad, tableTop, width - pad * 2, headerHeight, "#eff4f7");
-    text(edges[0] + 8, tableTop + 20, "Tag", 11, "#476171", true);
-    text(edges[0] + 8, tableTop + 38, titleMonth(model.month).split(" ")[0], 9, "#85949f");
+    rect(pad, tableTop, width - pad * 2, headerHeight, palette.header);
+    text(edges[0] + 8, tableTop + 20, "Tag", 11, palette.thText, true);
+    text(edges[0] + 8, tableTop + 38, titleMonth(model.month).split(" ")[0], 9, palette.unit);
 
     const groupLabel = config.energy_type === "environment" ? "Umweltertrag" : "Wärme";
     cols.forEach((key, i) => {
       const source = config.sources[key], x = edges[i + 2] - 8;
-      if (["heating", "hot_water"].includes(key)) text(x, tableTop + 6, groupLabel, 9, "#8396a2", false, "right");
-      const color = ["heating", "taz_heating", "flow_temp"].includes(key) ? "#ae6c59" : ["hot_water", "taz_hot_water", "return_temp"].includes(key) ? "#388da4" : "#476171";
+      if (["heating", "hot_water"].includes(key)) text(x, tableTop + 6, groupLabel, 9, palette.unit, false, "right");
+      const color = ["heating", "taz_heating", "flow_temp"].includes(key) ? palette.heat : ["hot_water", "taz_hot_water", "return_temp"].includes(key) ? palette.water : palette.thText;
       text(x, tableTop + 20, source.label, key === "runtime_per_start" ? 9 : 11, color, true, "right");
-      text(x, tableTop + 38, source.unit, 9, "#85949f", false, "right");
+      text(x, tableTop + 38, source.unit, 9, palette.unit, false, "right");
     });
 
     const weekdays = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     model.rows.forEach((row, i) => {
       const y = dayTop + i * rowHeight;
-      if ([0, 6].includes(row.weekday)) rect(pad, y, width - pad * 2, rowHeight, "#f7f9fb");
-      line(y + rowHeight, row.weekday === 0 ? "#dbe5eb" : "#edf1f3");
-      text(pad + 8, y + 5, String(row.day).padStart(2, "0"), 12, row.today ? "#238da9" : "#536b79", true);
-      text(pad + 32, y + 6, weekdays[row.weekday] + (row.today ? " ·" : ""), 9, "#8498a4");
+      if ([0, 6].includes(row.weekday)) rect(pad, y, width - pad * 2, rowHeight, palette.weekend);
+      line(y + rowHeight, row.weekday === 0 ? palette.sundayLine : palette.rowLine);
+      text(pad + 8, y + 5, String(row.day).padStart(2, "0"), 12, row.today ? palette.today : palette.dayText, true);
+      text(pad + 32, y + 6, weekdays[row.weekday] + (row.today ? " ·" : ""), 9, palette.unit);
       cols.forEach((key, ci) => {
         const c = row.cells[key] ?? { value: null };
-        text(edges[ci + 2] - 8, y + 5, fmt(c.value, config.sources[key].decimals), 12, row.future || !finite(c.value) || c.value === 0 ? "#98a6af" : "#263440", false, "right");
+        text(edges[ci + 2] - 8, y + 5, fmt(c.value, config.sources[key].decimals), 12, row.future || !finite(c.value) || c.value === 0 ? palette.zero : palette.text, false, "right");
       });
     });
   }
@@ -1228,7 +1413,7 @@ async function downloadPng(model, config) {
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("PNG konnte nicht erzeugt werden.");
   const url = URL.createObjectURL(blob), link = document.createElement("a");
-  link.href = url; link.download = `WP-Monatsuebersicht-${model.month}.png`;
+  link.href = url; link.download = `WP-Monatsuebersicht-${model.month}${dark ? "-dark" : ""}.png`;
   document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
@@ -1243,7 +1428,7 @@ if (globalThis.window) {
     window.customCards.push({
       type: "wp-monatsuebersicht-card",
       name: "WP Monatsübersicht",
-      description: "Flexible Tages- & Monatsbilanz für Wärmepumpen mit Archiv und PNG-Export",
+      description: "Flexible Tages- & Monatsbilanz für Wärmepumpen mit Hell-/Dunkel-Design, Archiv und PNG-Export",
       preview: false,
     });
   }
