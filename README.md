@@ -1,6 +1,6 @@
 # WP Monatsübersicht Card
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=DEIN-GITHUB-NAME&repository=wp-monatsuebersicht-card&category=plugin)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=allgaeuer-bua&repository=wp-monatsuebersicht-card&category=plugin)
 
 Eine eigenständige Home Assistant Lovelace-Karte für **Tageswerte, Monatsbilanzen, Archiv-Navigation und PNG-Export** von Wärmepumpen – ohne externe Bibliotheken, mit automatischem Hell-/Dunkel-Design und komplett flexibler Sensor-Konfiguration.
 
